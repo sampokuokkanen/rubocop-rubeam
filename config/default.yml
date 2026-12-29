@@ -1,0 +1,127 @@
+# The cops read what RuBEAM runs: an app's own code. Tests run with CRuby.
+Rubeam:
+  Enabled: true
+  DocumentationBaseURL: https://github.com/sampokuokkanen/RuBEAM/blob/main/docs
+  Exclude:
+    - "test/**/*"
+    - "spec/**/*"
+    - "vendor/**/*"
+    - "node_modules/**/*"
+
+# --- runs, and gives another result without an error -------------------------
+
+Rubeam/BlockCopy:
+  Description: "What a block changes in its parameter in place isn't in the collection."
+  Enabled: true
+  SafeAutoCorrect: false
+  VersionAdded: "0.1"
+  Reference: limits.md#values-and-copies
+
+Rubeam/SharedReference:
+  Description: "Two variables never hold the same object: a change through one isn't in the other."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: limits.md#values-and-copies
+
+Rubeam/AttributeInPlace:
+  Description: "A record doesn't see an attribute's value changed in place, and doesn't save it."
+  Enabled: true
+  SafeAutoCorrect: false
+  VersionAdded: "0.1"
+  Reference: limits.md#active-record-and-sqlite
+  # Where the names of the columns are read from
+  SchemaPaths:
+    - db/schema.rb
+    - db/structure.sql
+
+Rubeam/YieldedObject:
+  Description: "`yield(config)` gives the block a copy of what a method returns."
+  Enabled: true
+  VersionAdded: "0.1"
+
+Rubeam/IoCopy:
+  Description: "An object made with a StringIO writes to a copy of it."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: limits.md#values-and-copies
+
+Rubeam/SingletonModule:
+  Description: "`instance` of a class with `include Singleton` is a new object at each call."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: limits.md#values-and-copies
+
+# --- raises, or doesn't compile -----------------------------------------------
+
+Rubeam/ClosureState:
+  Description: "A lambda, a proc or a thread's block can't change the variables around it."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: semantics.md#the-rules
+
+Rubeam/ConstantInPlace:
+  Description: "An Array in a constant can't be changed from a method."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: semantics.md#the-rules
+
+Rubeam/PatternMatching:
+  Description: "`case/in` and `value => pattern` don't compile yet."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: limits.md#ruby-that-doesnt-work-yet
+
+Rubeam/MethodInBlock:
+  Description: "A `def` stands in a class or a module, not in a block or on an object."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: limits.md#ruby-that-doesnt-work-yet
+
+Rubeam/ClassAtRunTime:
+  Description: "`Class.new`, `Struct.new` and the like go straight into a constant."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: limits.md#ruby-that-doesnt-work-yet
+
+Rubeam/GlobalVariable:
+  Description: "There are no global variables."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: semantics.md#the-rules
+
+Rubeam/UnsupportedSyntax:
+  Description: "`END`, `DATA`, the flip-flop, `|x; y|`, `3r`."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: limits.md#ruby-that-doesnt-work-yet
+
+Rubeam/UnsupportedMethod:
+  Description: "`eval`, `Open3`, fibers, `Enumerator.new`, TLS and other methods that aren't there."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: limits.md#ruby-that-doesnt-work-yet
+
+Rubeam/HasAndBelongsToMany:
+  Description: "`has_and_belongs_to_many` raises. Use `has_many :through`."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: limits.md#active-record-and-sqlite
+
+Rubeam/MigrationVersion:
+  Description: "Migrations and schemas written for Rails 7.0 or older raise."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: limits.md#active-record-and-sqlite
+  Include:
+    - "db/**/*.rb"
+
+Rubeam/GemSupport:
+  Description: "Gems that don't run on RuBEAM: C extensions, mostly."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: gems.md
+  Include:
+    - "**/Gemfile"
+    - "**/gems.rb"
+  # More of them, `name: why`, or `name: false` for one that's fine after all
+  Gems: {}
