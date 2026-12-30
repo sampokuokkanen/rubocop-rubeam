@@ -26,7 +26,7 @@ This raises, or doesn't compile:
 | `Rubeam/ClassAtRunTime` | `Struct.new`, `Class.new` that aren't a constant's | |
 | `Rubeam/GlobalVariable` | `$redis`, `$!` | |
 | `Rubeam/UnsupportedSyntax` | `END { }`, `DATA`, the flip-flop, `\|x; y\|`, `3r` | `at_exit`, `Rational(…)` |
-| `Rubeam/UnsupportedMethod` | `eval`, `Open3`, `Enumerator.new`, fibers, `Random.new(seed)`, TLS, … | |
+| `Rubeam/UnsupportedMethod` | `eval`, `Open3`, `Enumerator.new`, fibers, `Random.new(seed)`, `URI.open`, new keys and certificates, … | |
 | `Rubeam/HasAndBelongsToMany` | `has_and_belongs_to_many` | |
 | `Rubeam/MigrationVersion` | `ActiveRecord::Migration[6.1]`: 7.1 is the oldest that runs | |
 | `Rubeam/GemSupport` | in the Gemfile, gems that don't run: `pg`, `falcon`, … | |

@@ -96,7 +96,7 @@ Rubeam/UnsupportedSyntax:
   Reference: limits.md#ruby-that-doesnt-work-yet
 
 Rubeam/UnsupportedMethod:
-  Description: "`eval`, `Open3`, fibers, `Enumerator.new`, TLS and other methods that aren't there."
+  Description: "`eval`, `Open3`, fibers, `Enumerator.new`, `URI.open`, new keys and certificates, and other methods that aren't there."
   Enabled: true
   VersionAdded: "0.1"
   Reference: limits.md#ruby-that-doesnt-work-yet

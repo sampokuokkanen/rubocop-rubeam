@@ -23,11 +23,48 @@ using Loud
 p "a".loud
 #### bad ractor
 p Ractor.new { 1 }.value
-#### bad tls
+#### bad a callback for certificates
+require "openssl"
+context = OpenSSL::SSL::SSLContext.new
+context.verify_callback = ->(ok, _store) { ok }
+p 1
+#### bad the same among parameters
+require "openssl"
+OpenSSL::SSL::SSLContext.new.set_params(verify_callback: ->(ok, _store) { ok })
+p 1
+#### bad a new key
+require "openssl"
+p OpenSSL::PKey::RSA.new(2048).private?
+#### bad a new key by its curve
+require "openssl"
+p OpenSSL::PKey::EC.generate("prime256v1").private?
+#### bad a new certificate
+require "openssl"
+p OpenSSL::X509::Certificate.new.version
+#### bad a request for one
+require "openssl"
+p OpenSSL::X509::Request.new.version
+#### bad open-uri
+require "open-uri"
+require "socket"
+tcp = TCPServer.new("127.0.0.1", 0)
+Thread.new { c = tcp.accept; nil while c.gets != "\r\n"; c.write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi"); c.close }
+p URI.open("http://127.0.0.1:#{tcp.addr[1]}/").read
+#### good tls
 require "net/http"
 http = Net::HTTP.new("localhost", 1)
 http.use_ssl = true
+http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+http.verify_callback = nil
 p http.use_ssl?
+context = OpenSSL::SSL::SSLContext.new
+context.set_params(verify_hostname: true)
+p context.verify_mode
+begin
+  OpenSSL::PKey::RSA.new("no key")
+rescue OpenSSL::PKey::PKeyError
+  p :read
+end
 #### good without one
 p `echo hi`, system("true")
 p [1, 2].each_slice(1).to_a, Random.new.rand(1), Random.rand(1)
