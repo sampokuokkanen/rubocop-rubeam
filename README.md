@@ -13,21 +13,19 @@ never share an object there.
 | `Rubeam/AttributeInPlace` | `post.body << "!"`, `user.settings["a"] = 1`: a record doesn't save it | `+=`, `merge` |
 | `Rubeam/YieldedObject` | `def configure = yield(config)`: the block sets a copy | |
 | `Rubeam/IoCopy` | `gz = Zlib::GzipWriter.new(io); …; io.string`: it's empty | |
-| `Rubeam/SingletonModule` | `include Singleton`: `instance` is a new object at each call | |
+| `Rubeam/SingletonModule` | `s = Settings.instance; s.theme = 1`: the variable has a copy | |
 
 This raises, or doesn't compile:
 
 | Cop | What it finds | Corrects |
 |---|---|---|
 | `Rubeam/ClosureState` | a lambda, a proc or a thread that changes a variable around it | |
-| `Rubeam/ConstantInPlace` | `LIST << x` from a method | |
-| `Rubeam/PatternMatching` | `case/in`, `value => pattern` | plain values, to `when` |
 | `Rubeam/MethodInBlock` | `def` in a block, in another `def`, or of one object | |
 | `Rubeam/ClassAtRunTime` | `Struct.new`, `Class.new` that aren't a constant's | |
 | `Rubeam/GlobalVariable` | `$redis`, `$!` | |
-| `Rubeam/UnsupportedSyntax` | `END { }`, `DATA`, the flip-flop, `\|x; y\|`, `3r` | `at_exit`, `Rational(…)` |
-| `Rubeam/UnsupportedMethod` | `eval`, `Open3`, `Enumerator.new`, fibers, `Random.new(seed)`, `URI.open`, new keys and certificates, … | |
-| `Rubeam/HasAndBelongsToMany` | `has_and_belongs_to_many` | |
+| `Rubeam/UnsupportedSyntax` | `END { }`, `DATA`, the flip-flop, `\|x; y\|` | `at_exit` |
+| `Rubeam/UnsupportedMethod` | `eval`, `Open3`, `Enumerator.new`, fibers, `srand`, `refine` of a method that's there, `extending { }`, `URI.open`, new keys and certificates, … | |
+| `Rubeam/HasAndBelongsToMany` | `has_and_belongs_to_many` in a loop or a block, or with a computed name | |
 | `Rubeam/MigrationVersion` | `ActiveRecord::Migration[6.1]`: 7.1 is the oldest that runs | |
 | `Rubeam/GemSupport` | in the Gemfile, gems that don't run: `pg`, `falcon`, … | |
 

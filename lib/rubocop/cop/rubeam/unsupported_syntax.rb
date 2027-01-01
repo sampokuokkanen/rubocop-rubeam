@@ -12,14 +12,12 @@ module RuboCop
       #   lines.select { |l| true if (l == "a")..(l == "b") }
       #   list.each { |x; tmp| tmp = x }
       #   ->(*rest, last) { last }
-      #   3r
       #
       #   # good
       #   at_exit { close }
       #   File.read("#{__dir__}/data.txt")
       #   list.each { |x| tmp = x }
       #   ->(*all) { all.last }
-      #   Rational(3)
       class UnsupportedSyntax < Base
         extend AutoCorrector
 
@@ -40,7 +38,6 @@ module RuboCop
 
         def on_shadowarg(node) = offend(node, "variables of a block's own (`|x; y|`)", "Give the variable a name that the method doesn't use.")
 
-        def on_rational(node) = offend(node, "`3r`", "Use `Rational(…)`.") { |c| c.replace(node, "Rational(\"#{node.source.delete_suffix("r")}\")") }
         def on_complex(node) = offend(node, "complex numbers", "")
 
         # ->(*a, b) { }

@@ -6,12 +6,13 @@ module RuboCop
       # A program's classes are compiled with all their methods, so on RuBEAM a `def`
       # stands in a class or a module. In a block it does only in `Class.new`,
       # `Module.new`, `Struct.new` or `Data.define` that goes straight into a constant, and in
-      # a concern's `included` and `class_methods` and an association's block. A single object can't have a method.
+      # a concern's `included` and `class_methods` and an association's block, and in `X.class_eval` of a
+      # constant, in a class's body or at the top level. A single object can't have a method.
       #
       # @example
       #   # bad
-      #   Post.class_eval do
-      #     def summary = body.first(100)
+      #   def add_summary(model)
+      #     model.class_eval { def summary = body.first(100) }
       #   end
       #
       #   def client.name = "test"
@@ -26,7 +27,8 @@ module RuboCop
         MSG_OBJECT = "RuBEAM doesn't have methods of a single object. Define it in a class."
         MSG_OUTSIDE = "RuBEAM doesn't compile `def %<class>s.%<name>s` outside the class. Write `def self.%<name>s` in it."
         MAKERS = %w[Class.new Module.new Struct.new Data.define].freeze
-        # (`refine` is UnsupportedMethod's to say)
+        EVALS = %i[class_eval module_eval instance_eval class_exec module_exec].freeze
+        # (`refine` and `extending` are UnsupportedMethod's to say)
         MACROS = %i[included class_methods prepended has_many refine].freeze
 
         def on_def(node)
@@ -58,9 +60,20 @@ module RuboCop
 
         def compiled?(block)
           call = block.send_node
+          return true if opens?(block, call) || call.method?(:extending)
           return MACROS.include?(call.method_name) if call.receiver.nil?
 
           MAKERS.include?("#{call.receiver.source.delete_prefix("::")}.#{call.method_name}") && block.parent&.casgn_type?
+        end
+
+        # `Post.class_eval { … }` as a statement of a class's body or of the file: compiled as `class Post`
+        def opens?(block, call)
+          return false unless EVALS.include?(call.method_name) && (call.receiver.nil? || call.receiver.const_type?)
+          return false if block.arguments? || call.arguments?
+
+          around = block.parent
+          around = around.parent if around&.begin_type?
+          around.nil? || around.type?(:class, :module)
         end
       end
     end

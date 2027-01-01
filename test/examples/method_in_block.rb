@@ -1,8 +1,25 @@
-#### bad class_eval
+#### good class_eval
 class Post; end
 Post.class_eval do
   def summary = "x"
 end
+Post.instance_eval { def latest = 1 }
+p Post.new.summary, Post.latest
+#### bad class_eval of a variable
+class Post; end
+def open(model) = model.class_eval { def summary = "x" }
+open(Post)
+p Post.new.summary
+#### bad class_eval in a condition
+class Post; end
+if Post
+  Post.class_eval { def summary = "x" }
+end
+p Post.new.summary
+#### bad class_eval in a method
+class Post; end
+def open_post = Post.class_eval { def summary = "x" }
+open_post
 p Post.new.summary
 #### bad an object's
 o = Object.new

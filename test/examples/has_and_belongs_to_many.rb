@@ -1,4 +1,20 @@
-#### bad joined (rails)
+#### bad in a loop (rails)
+require "active_record"
+ActiveRecord::Base.establish_connection(adapter: "sqlite3", database: ":memory:")
+ActiveRecord::Schema.verbose = false
+ActiveRecord::Schema.define do
+  create_table(:notes) { |t| t.string :title }
+  create_table(:labels) { |t| t.string :name }
+  create_join_table(:notes, :labels)
+end
+class Label < ActiveRecord::Base; end
+class Note < ActiveRecord::Base
+  [:labels].each { |name| has_and_belongs_to_many name }
+end
+note = Note.create!(title: "a")
+note.labels << Label.create!(name: "x")
+p Note.first.labels.map(&:name)
+#### good joined (rails)
 require "active_record"
 ActiveRecord::Base.establish_connection(adapter: "sqlite3", database: ":memory:")
 ActiveRecord::Schema.verbose = false

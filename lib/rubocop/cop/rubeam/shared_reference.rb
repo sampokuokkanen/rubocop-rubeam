@@ -16,6 +16,9 @@ module RuboCop
       #   rows << row
       #   row[:total] = 1
       #
+      #   list = LIST       # (an Array, a Hash or a String of this file's)
+      #   list << item
+      #
       #   # good: change it where it is
       #   @groups[key] << item
       #
@@ -39,6 +42,7 @@ module RuboCop
         alias on_defs on_def
 
         def on_new_investigation
+          @collections = nil
           ast = processed_source.ast
           check(ast, ast) if ast
         end
@@ -65,7 +69,7 @@ module RuboCop
         def from_shared(change, name, writes, body, scope)
           write = last_before(writes[name], change)
           # (`x ||= …`, `a, x = …` have no value of their own here)
-          return unless write && (value = write.children[1]) && (from = shared_source(value))
+          return unless write && (value = write.children[1]) && (from = shared_source(value) || constant(value))
           return if from.lvar_type? && from.children.first == name
           return if put_back?(name, from, change, body)
           return unless !from.lvar_type? || read_later?(from, change, body, scope)
@@ -74,6 +78,15 @@ module RuboCop
           where = value
           where = where.children.first while where.type?(:begin, :or, :or_asgn)
           add_offense(change, message: format(MSG, name:, from: first_line(where)))
+        end
+
+        # `LIST`, `LIST[:a]`, where the file says that it's a collection or a String
+        def constant(value)
+          found = root(value)
+          return unless found&.const_type?
+
+          @collections ||= processed_source.ast.each_node(:casgn).filter_map { |n| n.children[1] if n.children[2]&.type?(:array, :hash, :str, :dstr) }
+          found if @collections.include?(found.short_name)
         end
 
         # `rows << x` … `x[:a] = 1`

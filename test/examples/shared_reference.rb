@@ -147,3 +147,20 @@ p list
 route = { "duration" => "123s" }
 text = route["duration"]
 p text.delete("s").to_i, route
+#### bad a constant in a variable
+LIST = []
+def add(x)
+  list = LIST
+  list << x
+end
+add(1)
+p LIST
+#### good a constant
+LIST = []
+MAP = { a: [] }
+def add(x)
+  LIST << x
+  MAP[:a].push(x)
+end
+add(1)
+p LIST, MAP

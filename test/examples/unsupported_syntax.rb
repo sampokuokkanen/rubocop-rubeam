@@ -14,8 +14,6 @@ p x
 #### bad after a splat
 last = ->(*rest, x) { x }
 p last.call(1, 2)
-#### bad a rational
-p 3r + 1
 #### good at_exit
 at_exit { puts "end" }
 puts "start"
@@ -24,6 +22,6 @@ last = ->(*all) { all.last }
 p last.call(1, 2)
 p [[1, 2, 3]].map { |*a, b| b }
 #### good Rational
-p Rational("1.5") + 1
+p Rational("1.5") + 1, 3r + 1
 #### good a range
 p (1..3).include?(2)
