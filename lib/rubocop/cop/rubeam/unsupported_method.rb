@@ -56,7 +56,7 @@ module RuboCop
           "ActionController::Live::SSE" => { new: "Its events would arrive together at the end. Use Action Cable." },
         }.freeze
         MSG = "RuBEAM doesn't have `%<what>s`. %<use>s"
-        MSG_REFINE = "RuBEAM compiles `refine` only for methods that a core class doesn't have yet. Use a module's method."
+        MSG_REFINE = "RuBEAM compiles `refine` only with a `def` for each method, in its body, that a core class doesn't have yet. Use a module's method."
         MSG_EXTENDING = "RuBEAM gives a relation the methods of a module that's named here only: `extending(Totals)`."
         # classes that `refine` can give new methods
         CORE = %w[String Array Hash Integer Float Symbol NilClass Range].freeze
@@ -109,7 +109,9 @@ module RuboCop
           return false unless CORE.include?(name)
 
           core = Object.const_get(name)
-          node.block_node.each_descendant(:any_def).none? { |d| core.method_defined?(d.method_name) || core.private_method_defined?(d.method_name) }
+          body = node.block_node.body
+          all = body&.begin_type? ? body.children : [body]
+          all.all? { |d| d&.def_type? && !core.method_defined?(d.method_name) && !core.private_method_defined?(d.method_name) }
         end
 
         def offend(node, what, use) = add_offense(node, message: format(MSG, what:, use:).strip)

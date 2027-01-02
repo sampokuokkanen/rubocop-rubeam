@@ -109,3 +109,59 @@ class Shell
   def run = eval("a")
 end
 p Shell.new.run
+#### bad a refinement with an alias
+module Long
+  refine String do
+    def long = size > 2
+    alias longer long
+  end
+end
+using Long
+p "abc".long
+#### bad a refinement with a define_method
+module Long
+  refine String do
+    define_method(:long) { size > 2 }
+  end
+end
+using Long
+p "abc".long
+#### bad a refinement with a private method
+module Long
+  refine String do
+    def long = enough?
+
+    private
+
+    def enough? = size > 2
+  end
+end
+using Long
+p "abc".long
+#### bad a refinement with nothing in it
+module Long
+  refine String do
+  end
+end
+using Long
+p "abc".size
+#### bad a refinement with a module's methods
+module Sizes
+  def long = size > 2
+end
+module Long
+  refine String do
+    import_methods Sizes
+  end
+end
+using Long
+p "abc".long
+#### good a refinement with two
+module Long
+  refine String do
+    def long = size > 2
+    def longer(by = 1) = size > 2 + by
+  end
+end
+using Long
+p "abc".long, "abc".longer

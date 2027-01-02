@@ -59,6 +59,7 @@ module RuboCop
 
           writes = own(body, :lvasgn).group_by { |n| n.children.first }
           found.each do |change, name|
+            # (what a block's own parameter is a copy of is BlockCopy's to say)
             next if parameter_of_inner_block?(change, name, body)
 
             from_shared(change, name, writes, body, scope) || stored_before(change, name, writes, body)
@@ -70,6 +71,7 @@ module RuboCop
           write = last_before(writes[name], change)
           # (`x ||= …`, `a, x = …` have no value of their own here)
           return unless write && (value = write.children[1]) && (from = shared_source(value) || constant(value))
+          return if slice?(value) && changed(change).lvar_type?
           return if from.lvar_type? && from.children.first == name
           return if put_back?(name, from, change, body)
           return unless !from.lvar_type? || read_later?(from, change, body, scope)
@@ -136,27 +138,9 @@ module RuboCop
           end
         end
 
-        def last_before(writes, change)
-          (writes || []).select { |w| after?(change, w) && !exclusive?(change, w) }.max_by { |w| w.source_range.begin_pos }
-        end
-
-        # the nodes of this method, not of one defined inside it
-        def own(body, *types)
-          body.each_node(*types).reject { |n| n.each_ancestor(:any_def).any? { |d| !d.equal?(body.parent) && inside?(d, body) } }
-        end
-
-        def inside?(node, body) = node.equal?(body) || node.each_ancestor.any? { |a| a.equal?(body) }
-
         def in_same_function?(one, other)
           at = ->(n) { n.each_ancestor(:block, :numblock, :itblock).find { |b| b.lambda_or_proc? } }
           at.(one).equal?(at.(other))
-        end
-
-        # (what a block's own parameter is a copy of is BlockCopy's to say)
-        def parameter_of_inner_block?(node, name, body)
-          node.each_ancestor(:block, :numblock, :itblock).any? do |b|
-            inside?(b, body) && (b.block_type? ? b.arguments.each_descendant(:arg).any? { |a| a.children.first == name } : %i[it _1 _2].include?(name))
-          end
         end
 
         def inner_block_parameter?(from, body) = from.lvar_type? && parameter_of_inner_block?(from, from.children.first, body)

@@ -9,6 +9,7 @@ module RuboCop
       # @example
       #   # bad
       #   %i[tags labels].each { |name| has_and_belongs_to_many name }
+      #   has_and_belongs_to_many :tags if tags?
       #
       #   # good
       #   has_and_belongs_to_many :tags
@@ -18,9 +19,11 @@ module RuboCop
         RESTRICT_ON_SEND = %i[has_and_belongs_to_many].freeze
 
         def on_send(node)
-          around = node.each_ancestor(:any_block, :any_def, :class, :module, :sclass).first
+          # (with a block of its own: methods for the association)
+          around = (node.block_node || node).parent
+          around = around.parent if around&.begin_type?
           own = around.nil? || around.class_type? || (around.any_block_type? && around.method?(:included))
-          add_offense(node.loc.selector) unless own && node.first_argument&.type?(:sym, :str)
+          add_offense(node.loc.selector) unless own && node.receiver.nil? && node.first_argument&.type?(:sym, :str)
         end
       end
     end

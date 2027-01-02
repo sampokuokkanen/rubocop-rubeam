@@ -20,7 +20,7 @@ module RuboCop
         GEMS = {
           "pg" => "SQLite is the only database: use `sqlite3`.", "mysql2" => "SQLite is the only database: use `sqlite3`.",
           "trilogy" => "SQLite is the only database: use `sqlite3`.",
-          "commonmarker" => "It's a native extension. A Use `redcarpet`, or a Markdown gem in Ruby, such as `kramdown`.",
+          "commonmarker" => "It's a native extension. Use `redcarpet`, or a Markdown gem in Ruby, such as `kramdown`.",
           "oj" => "It's a C extension. Use `json`.", "yajl-ruby" => "It's a C extension. Use `json`.",
           "msgpack" => "It's a C extension.", "google-protobuf" => "It's a C extension.", "grpc" => "It's a C extension.",
           "onnxruntime" => "It calls a C library through `ffi`.", "ffi" => "It calls C libraries.", "rmagick" => "It's a C extension. Use `ruby-vips`.",

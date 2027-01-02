@@ -25,3 +25,28 @@ p [[1, 2, 3]].map { |*a, b| b }
 p Rational("1.5") + 1, 3r + 1
 #### good a range
 p (1..3).include?(2)
+#### bad a constant through the class
+class Box
+  NAMES = []
+  def add(name) = self.class::NAMES << name
+end
+Box.new.add("a")
+p Box::NAMES
+#### bad a key of one
+class Box
+  SIZES = {}
+  def self.size(name) = self::SIZES[name] ||= name.size
+end
+Box.size("a")
+p Box::SIZES
+#### good a constant by its name
+class Box
+  NAMES = []
+  SIZES = {}
+  def add(name) = NAMES << name
+  def all = self.class::NAMES.dup << "z"
+end
+box = Box.new
+box.add("a")
+Box::SIZES[:a] = 1
+p Box::NAMES, Box::SIZES, box.all

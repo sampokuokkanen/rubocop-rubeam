@@ -92,3 +92,31 @@ end
 note = Note.create!(title: "a")
 note.comments.create!(stars: 2)
 p note.comments.total
+#### bad class_exec
+class Box; end
+Box.class_exec { def size = 1 }
+p Box.new.size
+#### bad module_exec
+module Sized; end
+Sized.module_exec { def size = 1 }
+class Box
+  include Sized
+end
+p Box.new.size
+#### bad instance_eval in the class
+class Box
+  instance_eval { def size = 1 }
+end
+p Box.size
+#### bad class_eval by another name
+class Box; end
+Other = Box
+Other.class_eval { def size = 1 }
+p Box.new.size
+#### good class_eval in the class
+class Box
+  class_eval { def size = 1 }
+  self.class_eval { def height = 2 }
+end
+Box.instance_eval { def depth = 3 }
+p Box.new.size, Box.new.height, Box.depth
