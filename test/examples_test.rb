@@ -61,7 +61,7 @@ class ExamplesTest < Minitest::Test
     Dir.mktmpdir do |dir|
       File.write("#{dir}/x.rb", source)
       command = what == :ruby ? ["ruby", "-W0"] : [RUBEAM, "--compile"]
-      out, status = Open3.capture2({ "RUBYOPT" => nil }, *command, *(rails ? LIBS : []), "x.rb", stdin_data: "", err: File::NULL, chdir: dir)
+      out, status = Open3.capture2({ "RUBYOPT" => nil, "RUBYLIB" => nil, "BUNDLE_GEMFILE" => nil }, *command, *(rails ? LIBS : []), "x.rb", stdin_data: "", err: File::NULL, chdir: dir)
       [out, status.success?]
     end
   end

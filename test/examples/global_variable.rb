@@ -21,6 +21,10 @@ $stdout.puts "a"
 p $1, $~[0], $0.class, $PROGRAM_NAME.class
 `true`
 p $?.success?
+#### good quiet
+$VERBOSE = nil
+warn "x"
+p $VERBOSE, $DEBUG
 #### good on a module
 module Store
   def self.count = @count ||= 1

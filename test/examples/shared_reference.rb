@@ -147,3 +147,39 @@ p list
 route = { "duration" => "123s" }
 text = route["duration"]
 p text.delete("s").to_i, route
+#### bad a constant in a variable
+LIST = []
+def add(x)
+  list = LIST
+  list << x
+end
+add(1)
+p LIST
+#### good a constant
+LIST = []
+MAP = { a: [] }
+def add(x)
+  LIST << x
+  MAP[:a].push(x)
+end
+add(1)
+p LIST, MAP
+#### good a slice of a constant
+LIST = [1, 2, 3]
+first = LIST.first(2)
+first << 4
+rest = LIST[1..]
+rest << 5
+two = LIST[0, 2]
+two << 6
+p LIST, first, rest, two
+#### good a slice of a variable
+list = [1, 2, 3]
+head = list.first(2)
+head << 4
+p list, head
+#### bad an element of a slice
+LIST = [[1], [2]]
+first = LIST.first(1)
+first[0] << 3
+p LIST

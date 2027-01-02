@@ -11,7 +11,7 @@ module RuboCop
       #   eval("1 + 1")
       #   Open3.capture2("sort", stdin_data: text)
       #   Enumerator.new { |y| y << 1 }
-      #   Random.new(42)
+      #   Post.extending { def total = count }
       #   OpenSSL::PKey::RSA.generate(2048)
       #   context.verify_callback = ->(ok, store) { ok }
       #
@@ -21,7 +21,6 @@ module RuboCop
         # called on nothing
         OWN = {
           eval: "Use `public_send(name)` or `instance_eval(source)`, which doesn't see the local variables.",
-          refine: "Use a module's method.", using: "Refinements aren't compiled.",
           trap: "Signals can't be handled: SIGTERM runs `at_exit`'s blocks.",
           spawn: "Use `system` or backticks.", fork: "Use a thread.",
           srand: "Random numbers can't be made to repeat.", Complex: "There are no complex numbers.",
@@ -48,6 +47,7 @@ module RuboCop
           "TracePoint" => { "*": "Use RUBEAM_PROFILE." },
           "RubyVM" => { "*": "There's no RubyVM." },
           "UDPSocket" => { "*": "Only TCP and Unix sockets work." },
+          "Math" => { lgamma: "" },
           "URI" => { open: "Use `Net::HTTP.get(uri)`, which follows no redirects." },
           "OpenSSL::X509::Request" => { "*": CERTIFICATES }, "OpenSSL::X509::CRL" => { "*": CERTIFICATES },
           "OpenSSL::PKCS12" => { "*": CERTIFICATES }, "OpenSSL::PKCS7" => { "*": CERTIFICATES }, "OpenSSL::BN" => { "*": "Use an Integer." },
@@ -56,12 +56,18 @@ module RuboCop
           "ActionController::Live::SSE" => { new: "Its events would arrive together at the end. Use Action Cable." },
         }.freeze
         MSG = "RuBEAM doesn't have `%<what>s`. %<use>s"
-        MSG_SEED = "RuBEAM has no `Random.new` with a seed: the numbers wouldn't be Ruby's. Keep the numbers you need."
+        MSG_REFINE = "RuBEAM compiles `refine` only with a `def` for each method, in its body, that a core class doesn't have yet. Use a module's method."
+        MSG_EXTENDING = "RuBEAM gives a relation the methods of a module that's named here only: `extending(Totals)`."
+        # classes that `refine` can give new methods
+        CORE = %w[String Array Hash Integer Float Symbol NilClass Range].freeze
 
         def on_send(node)
           name = node.method_name
           to = node.receiver
-          if to.nil?
+          if name == :extending && extends_unknown?(node) then add_offense(node.loc.selector, message: MSG_EXTENDING)
+          elsif to.nil? && name == :refine && node.arguments.one? && node.block_node
+            add_offense(node, message: MSG_REFINE) unless only_new_methods?(node)
+          elsif to.nil?
             offend(node, name, OWN[name]) if OWN[name] && !defined_here?(name) && (node.arguments? || node.block_node || name == :fork)
           elsif (use = SETTINGS[name.to_s.delete_suffix("=").to_sym]) && node.assignment_method? && !node.first_argument&.nil_type?
             offend(node, name, use)
@@ -82,8 +88,6 @@ module RuboCop
         private
 
         def on_constant(node, const, name)
-          return add_offense(node, message: MSG_SEED) if const == "Random" && name == :new && node.arguments?
-
           return offend(node, "#{const}.new", made(const)) if name == :new && made(const) && !reads?(node)
 
           use = ON[const]&.values_at(name, :*)&.compact&.first
@@ -96,6 +100,19 @@ module RuboCop
         end
 
         def reads?(node) = node.arguments? && !node.first_argument.int_type?
+
+        # `posts.extending { … }`, `posts.extending(mod)`
+        def extends_unknown?(node) = node.block_node || (node.arguments? && !node.arguments.all?(&:const_type?))
+
+        def only_new_methods?(node)
+          name = node.first_argument.source.delete_prefix("::")
+          return false unless CORE.include?(name)
+
+          core = Object.const_get(name)
+          body = node.block_node.body
+          all = body&.begin_type? ? body.children : [body]
+          all.all? { |d| d&.def_type? && !core.method_defined?(d.method_name) && !core.private_method_defined?(d.method_name) }
+        end
 
         def offend(node, what, use) = add_offense(node, message: format(MSG, what:, use:).strip)
 

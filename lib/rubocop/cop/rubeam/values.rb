@@ -60,6 +60,18 @@ module RuboCop
           node
         end
 
+        # `LIST.first(2)`, `LIST[0, 2]`, `LIST[1..]`: an Array of its own, of the same elements
+        def slice?(node)
+          node = node.children.first while node&.begin_type? && node.children.one?
+          return false unless node&.call_type?
+
+          case node.method_name
+          when :first, :last then node.arguments?
+          when :[] then node.arguments.size == 2 || node.first_argument&.range_type? || false
+          else false
+          end
+        end
+
         # what a variable gets that is still part of something else: `h[:a]`, `h[:a] ||= []`, `h[:a] || []`,
         # `rows.find { … }`. Gives the variable of that, or nil.
         def shared_source(value)
@@ -90,6 +102,26 @@ module RuboCop
 
             [n, var, what]
           end
+        end
+
+        # the nodes of this method, not of one defined inside it
+        def own(body, *types)
+          body.each_node(*types).reject { |n| n.each_ancestor(:any_def).any? { |d| !d.equal?(body.parent) && inside?(d, body) } }
+        end
+
+        def inside?(node, body) = node.equal?(body) || node.each_ancestor.any? { |a| a.equal?(body) }
+
+        # the assignment that a variable has its value from at a change
+        def last_before(writes, change)
+          (writes || []).select { |w| after?(change, w) && !exclusive?(change, w) }.max_by { |w| w.source_range.begin_pos }
+        end
+
+        def parameter_of_inner_block?(node, name, body)
+          node.each_ancestor(:block, :numblock, :itblock).any? { |b| inside?(b, body) && parameter?(b, name) }
+        end
+
+        def parameter?(block, name)
+          block.block_type? ? block.arguments.each_descendant(:arg).any? { |a| a.children.first == name } : %i[it _1 _2].include?(name)
         end
 
         def after?(node, other) = node.source_range.begin_pos >= other.source_range.end_pos

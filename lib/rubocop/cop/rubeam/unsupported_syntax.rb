@@ -4,6 +4,7 @@ module RuboCop
   module Cop
     module Rubeam
       # Syntax that RuBEAM doesn't have, or (the flip-flop) takes for something else without an error.
+      # A constant can be changed in place by its name, but not through a class that's known only when it runs.
       #
       # @example
       #   # bad
@@ -12,15 +13,16 @@ module RuboCop
       #   lines.select { |l| true if (l == "a")..(l == "b") }
       #   list.each { |x; tmp| tmp = x }
       #   ->(*rest, last) { last }
-      #   3r
+      #   self.class::NAMES << name
       #
       #   # good
       #   at_exit { close }
       #   File.read("#{__dir__}/data.txt")
       #   list.each { |x| tmp = x }
       #   ->(*all) { all.last }
-      #   Rational(3)
+      #   Shop::NAMES << name
       class UnsupportedSyntax < Base
+        include Values
         extend AutoCorrector
 
         MSG = "RuBEAM doesn't have %<what>s. %<use>s"
@@ -40,7 +42,6 @@ module RuboCop
 
         def on_shadowarg(node) = offend(node, "variables of a block's own (`|x; y|`)", "Give the variable a name that the method doesn't use.")
 
-        def on_rational(node) = offend(node, "`3r`", "Use `Rational(…)`.") { |c| c.replace(node, "Rational(\"#{node.source.delete_suffix("r")}\")") }
         def on_complex(node) = offend(node, "complex numbers", "")
 
         # ->(*a, b) { }
@@ -53,7 +54,25 @@ module RuboCop
           offend(after, "a parameter after a splat in a lambda, or in a block with a default", "Take it from the splat's Array.")
         end
 
+        # self.class::LIST << 1, self.class::NAMES[:a] ||= 1
+        def on_send(node)
+          const = changed(node) && root(changed(node))
+          return unless const&.const_type? && const.namespace && !const.namespace.type?(:const, :cbase) && collection?(const)
+
+          offend(node, "changes of a constant through `#{const.namespace.source}::`", "Name its class.")
+        end
+        alias on_csend on_send
+        alias on_op_asgn on_send
+        alias on_or_asgn on_send
+        alias on_and_asgn on_send
+
         private
+
+        # (what this file gives a constant of that name can be something else, with a `push` of its own)
+        def collection?(const)
+          given = processed_source.ast.each_node(:casgn).select { |n| n.children[1] == const.short_name }.filter_map { |n| n.children[2] }
+          given.empty? || given.any? { |value| value.type?(:array, :hash, :str, :dstr) }
+        end
 
         def offend(where, what, use, &) = add_offense(where, message: format(MSG, what:, use:).strip, &)
       end

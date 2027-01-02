@@ -4,7 +4,7 @@ module RuboCop
   module Cop
     module Rubeam
       # Gems that don't run on RuBEAM. A gem's C extension can't be loaded there: RuBEAM has its own
-      # `sqlite3`, `nokogiri`, `bcrypt`, `ruby-vips`, `json`, `bigdecimal`, `date` and `websocket-driver`.
+      # `sqlite3`, `nokogiri`, `bcrypt`, `ruby-vips`, `json`, `bigdecimal`, `date`, `redcarpet` and `websocket-driver`.
       #
       # `require: false` keeps a gem of the CRuby side (a server, a deploy tool) out of
       # the program. `Gems` in the configuration adds to the list, or takes from it (`pg: false`).
@@ -20,16 +20,13 @@ module RuboCop
         GEMS = {
           "pg" => "SQLite is the only database: use `sqlite3`.", "mysql2" => "SQLite is the only database: use `sqlite3`.",
           "trilogy" => "SQLite is the only database: use `sqlite3`.",
-          "redcarpet" => "It's a C extension. A Markdown gem in Ruby, such as `kramdown`, may do.",
-          "commonmarker" => "It's a native extension. A Markdown gem in Ruby, such as `kramdown`, may do.",
+          "commonmarker" => "It's a native extension. Use `redcarpet`, or a Markdown gem in Ruby, such as `kramdown`.",
           "oj" => "It's a C extension. Use `json`.", "yajl-ruby" => "It's a C extension. Use `json`.",
           "msgpack" => "It's a C extension.", "google-protobuf" => "It's a C extension.", "grpc" => "It's a C extension.",
           "onnxruntime" => "It calls a C library through `ffi`.", "ffi" => "It calls C libraries.", "rmagick" => "It's a C extension. Use `ruby-vips`.",
           "hiredis" => "It's a C extension: `redis` works without it.", "hiredis-client" => "It's a C extension: `redis-client` works without it.",
           "falcon" => "It runs on fibers and a C extension. `rubeam serve` is the server.",
           "async" => "It runs on fibers. Use threads.",
-          "sentry-ruby" => "It adds its modules to other classes while the program runs, and doesn't start.",
-          "sentry-rails" => "It adds its modules to other classes while the program runs, and doesn't start.",
         }.freeze
         MSG = "`%<name>s` doesn't run on RuBEAM. %<why>s"
         RESTRICT_ON_SEND = %i[gem].freeze

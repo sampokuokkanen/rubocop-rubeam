@@ -5,8 +5,11 @@ require "open3"
 p Open3.capture2("cat", stdin_data: "x").first
 #### bad enumerator
 p Enumerator.new { |y| y << 1; y << 2 }.to_a
-#### bad seed
-p Random.new(1).rand(10)
+#### bad srand
+srand(1)
+p rand(1000)
+#### bad lgamma
+p Math.lgamma(5).first.round(3)
 #### bad fiber
 f = Fiber.new { 1 }
 p f.resume
@@ -15,12 +18,44 @@ p IO.popen("echo hi", &:read)
 #### bad spawn
 Process.wait(spawn("true"))
 p $?.success?
-#### bad refinement
+#### bad a refinement of a method that's there
+module Loud
+  refine(String) { def upcase = "LOUD" }
+end
+using Loud
+p "a".upcase
+#### bad a refinement of one's own class
+class Post; end
+module Loud
+  refine(Post) { def loud = "P" }
+end
+using Loud
+p Post.new.loud
+#### good a refinement
 module Loud
   refine(String) { def loud = upcase }
 end
 using Loud
 p "a".loud
+#### good a seed
+p Random.new(1).rand(10)
+#### bad extending with a block (rails)
+require "active_record"
+ActiveRecord::Base.establish_connection(adapter: "sqlite3", database: ":memory:")
+ActiveRecord::Schema.verbose = false
+ActiveRecord::Schema.define { create_table(:notes) { |t| t.string :title } }
+class Note < ActiveRecord::Base; end
+p Note.extending { def total = count }.total
+#### good extending (rails)
+require "active_record"
+ActiveRecord::Base.establish_connection(adapter: "sqlite3", database: ":memory:")
+ActiveRecord::Schema.verbose = false
+ActiveRecord::Schema.define { create_table(:notes) { |t| t.string :title } }
+class Note < ActiveRecord::Base; end
+module Totals
+  def total = count
+end
+p Note.extending(Totals).total
 #### bad ractor
 p Ractor.new { 1 }.value
 #### bad a callback for certificates
@@ -74,3 +109,59 @@ class Shell
   def run = eval("a")
 end
 p Shell.new.run
+#### bad a refinement with an alias
+module Long
+  refine String do
+    def long = size > 2
+    alias longer long
+  end
+end
+using Long
+p "abc".long
+#### bad a refinement with a define_method
+module Long
+  refine String do
+    define_method(:long) { size > 2 }
+  end
+end
+using Long
+p "abc".long
+#### bad a refinement with a private method
+module Long
+  refine String do
+    def long = enough?
+
+    private
+
+    def enough? = size > 2
+  end
+end
+using Long
+p "abc".long
+#### bad a refinement with nothing in it
+module Long
+  refine String do
+  end
+end
+using Long
+p "abc".size
+#### bad a refinement with a module's methods
+module Sizes
+  def long = size > 2
+end
+module Long
+  refine String do
+    import_methods Sizes
+  end
+end
+using Long
+p "abc".long
+#### good a refinement with two
+module Long
+  refine String do
+    def long = size > 2
+    def longer(by = 1) = size > 2 + by
+  end
+end
+using Long
+p "abc".long, "abc".longer
